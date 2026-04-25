@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Med AI Assistant</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --ok: #16a34a;
+            --warn: #f59e0b;
+            --danger: #dc2626;
+            --shadow: 0 10px 25px rgba(15, 23, 42, 0.07);
+            --radius: 14px;
+        }
+
+        body.dark {
+            --bg: #0b1220;
+            --card: #111a2e;
+            --text: #e5e7eb;
+            --muted: #94a3b8;
+            --border: #22304b;
+            --shadow: 0 10px 25px rgba(2, 6, 23, 0.45);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif;
+            color: var(--text);
+            background: var(--bg);
+        }
+
+        .app-shell {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background: color-mix(in srgb, var(--bg) 90%, transparent);
+            backdrop-filter: blur(6px);
+            border-bottom: 1px solid var(--border);
+            margin: -16px -16px 16px;
+            padding: 12px 16px;
+        }
+
+        .topbar-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand {
+            font-weight: 700;
+            margin-right: 6px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-pill {
+            margin-left: auto;
+            padding: 8px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--muted);
+            font-size: 13px;
+            min-height: 36px;
+            display: flex;
+            align-items: center;
+        }
+
+        select,
+        input,
+        textarea {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font: inherit;
+            background: var(--card);
+            color: var(--text);
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 96px;
+            resize: vertical;
+        }
+
+        button {
+            border: none;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.2);
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        .btn-muted {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        body.dark .btn-muted {
+            background: #2b3a59;
+            color: #e5e7eb;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 16px;
+        }
+
+        .stack {
+            display: grid;
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 16px;
+        }
+
+        .card h3 {
+            margin: 0 0 10px;
+            font-size: 17px;
+        }
+
+        .small {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .chat-history {
+            height: 640px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, #ffffff), var(--bg));
+            scroll-behavior: smooth;
+        }
+
+        .bubble {
+            max-width: 86%;
+            padding: 10px 12px;
+            border-radius: 12px;
+            margin: 8px 0;
+            line-height: 1.4;
+            animation: fadeIn 0.25s ease;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .bubble.user {
+            margin-left: auto;
+            background: #dbeafe;
+            color: #1e3a8a;
+            border-top-right-radius: 4px;
+        }
+
+        body.dark .bubble.user {
+            background: #1e3a8a;
+            color: #dbeafe;
+        }
+
+        .bubble.bot {
+            margin-right: auto;
+            background: #eef2ff;
+            color: #1e1b4b;
+            border-top-left-radius: 4px;
+        }
+
+        body.dark .bubble.bot {
+            background: #312e81;
+            color: #e0e7ff;
+        }
+
+        .chat-input-row {
+            margin-top: 12px;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 8px;
+        }
+
+        .mono {
+            white-space: pre-wrap;
+            margin: 0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        .right-scroll {
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .symptom-helper {
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .loading::after {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-left: 8px;
+            display: inline-block;
+            background: var(--primary);
+            animation: pulse 1s infinite ease-in-out;
+            vertical-align: middle;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(0.8);
+                opacity: 0.5;
+            }
+
+            50% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 980px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .status-pill {
+                margin-left: 0;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">🩺 Med AI Assistant</div>
+            <div class="control-group">
+                <label for="engine" class="small">Speech Engine</label>
+                <select id="engine">
+                    <option value="whisper" selected>Whisper</option>
+                    <option value="vosk">Vosk (WAV only)</option>
+                    <option value="symptoms">Type Symptoms</option>
+                </select>
+            </div>
+            <div id="audio-controls" class="control-group">
+                <button class="btn-primary" data-action="start" onclick="startRecording()">🎙️ Start Recording</button>
+                <button class="btn-danger" data-action="stop" onclick="stopRecording()">⏹ Stop Recording</button>
+            </div>
+            <button class="btn-muted" id="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+            <div class="status-pill" id="status">Ready</div>
+        </div>
+    </div>
+
+    <div class="app-shell">
+        <div id="symptom-controls" class="card hidden" style="margin-bottom: 16px;">
+            <h3>💬 Symptom Input Mode</h3>
+            <textarea id="symptom-input"
+                placeholder="Type symptoms here. Example: fever, sore throat, headache"></textarea>
+            <div class="control-group" style="margin-top: 8px;">
+                <button class="btn-primary" data-action="analyze-symptoms" onclick="analyzeTypedSymptoms()">Analyze
+                    Symptoms</button>
+            </div>
+            <div class="symptom-helper">Press Enter to send. Use Shift+Enter for a new line.</div>
+        </div>
+
+        <div class="grid">
+            <section class="stack">
+                <div class="card">
+                    <h3>💬 Medical Chat</h3>
+                    <div id="history" class="chat-history"></div>
+                    <div class="chat-input-row">
+                        <input id="question" placeholder="Type your question and press Enter..." />
+                        <button class="btn-primary" data-action="ask" onclick="ask()">Ask</button>
+                    </div>
+                    <p id="chat-response" class="small" style="margin-top: 8px;"></p>
+                </div>
+
+                <div class="card">
+                    <h3>🧠 LangChain Thinking (Raw)</h3>
+                    <pre id="langchain-thinking" class="mono">No LangChain thinking trace available yet.</pre>
+                </div>
+            </section>
+
+            <section class="stack">
+                <div class="card">
+                    <h3>📝 Transcript</h3>
+                    <div id="transcript" class="right-scroll"></div>
+                </div>
+
+                <div class="card">
+                    <h3>🗣️ Speaker Recognition</h3>
+                    <pre id="speakers" class="mono right-scroll"></pre>
+                </div>
+
+                <div class="card">
+                    <h3>👨‍⚕️ Doctor Summary</h3>
+                    <div id="doctor" class="right-scroll"></div>
+                </div>
+
+                <div class="card">
+                    <h3>👤 Patient Summary</h3>
+                    <div id="patient" class="right-scroll"></div>
+                </div>
+
+                <div class="card">
+                    <h3>💊 AI Prescription (Symptoms + RAG)</h3>
+                    <button class="btn-primary" data-action="generate-prescription"
+                        onclick="generatePrescription()">Generate AI Prescription</button>
+                    <p id="prescription-status" class="small"></p>
+                    <p><strong>Symptoms Identified:</strong> <span id="symptom-list">-</span></p>
+                    <pre id="ai-prescription" class="mono right-scroll"></pre>
+                </div>
+
+                <div class="card">
+                    <h3>📄 Prescription Reader (Image/PDF)</h3>
+                    <input id="prescription-file" type="file" accept=".jpg,.jpeg,.png,.bmp,.tiff,.tif,.webp,.pdf" />
+                    <div style="margin-top: 8px;">
+                        <button class="btn-primary" data-action="read-prescription"
+                            onclick="readPrescriptionFile()">Read Prescription</button>
+                    </div>
+                    <p id="prescription-read-status" class="small"></p>
+                    <p><strong>Medicines Found:</strong> <span id="prescription-medicines">-</span></p>
+                    <pre id="prescription-text" class="mono right-scroll"></pre>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        let socket;
+        let mediaRecorder;
+        let liveMediaRecorder;
+        let audioChunks = [];
+        let audioContext;
+        let processor;
+        let sourceNode;
+        let mediaStream;
+        let pcmChunks = [];
+        let recording = false;
+        let capturedSampleRate = 16000;
+
+        function applyTheme(theme) {
+            const isDark = theme === "dark";
+            document.body.classList.toggle("dark", isDark);
+            const themeButton = document.getElementById("theme-toggle");
+            themeButton.innerText = isDark ? "☀️ Light" : "🌙 Dark";
+            localStorage.setItem("medai-theme", isDark ? "dark" : "light");
+        }
+
+        function toggleTheme() {
+            const nextTheme = document.body.classList.contains("dark") ? "light" : "dark";
+            applyTheme(nextTheme);
+        }
+
+        function setStatus(text, isLoading = false) {
+            const node = document.getElementById("status");
+            node.innerText = text;
+            node.classList.toggle("loading", isLoading);
+        }
+
+        function setButtonDisabled(action, disabled) {
+            document.querySelectorAll(`[data-action="${action}"]`).forEach((btn) => {
+                btn.disabled = disabled;
+            });
+        }
+
+        function updateEngineMode() {
+            const selectedEngine = document.getElementById("engine").value;
+            const audioControls = document.getElementById("audio-controls");
+            const symptomControls = document.getElementById("symptom-controls");
+
+            if (selectedEngine === "symptoms") {
+                audioControls.classList.add("hidden");
+                symptomControls.classList.remove("hidden");
+                setStatus("Type symptoms and analyze them directly.");
+            } else {
+                audioControls.classList.remove("hidden");
+                symptomControls.classList.add("hidden");
+                setStatus("Ready");
+            }
+        }
+
+        function mergeFloat32(chunks) {
+            const length = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+            const merged = new Float32Array(length);
+            let offset = 0;
+            for (const chunk of chunks) {
+                merged.set(chunk, offset);
+                offset += chunk.length;
+            }
+            return merged;
+        }
+
+        function floatTo16BitPCM(float32Array) {
+            const buffer = new ArrayBuffer(float32Array.length * 2);
+            const view = new DataView(buffer);
+            let offset = 0;
+            for (let i = 0; i < float32Array.length; i++, offset += 2) {
+                const sample = Math.max(-1, Math.min(1, float32Array[i]));
+                view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+            }
+            return buffer;
+        }
+
+        function createWavBlob(samples, sampleRate) {
+            const pcmData = floatTo16BitPCM(samples);
+            const wavBuffer = new ArrayBuffer(44 + pcmData.byteLength);
+            const view = new DataView(wavBuffer);
+
+            function writeString(offset, str) {
+                for (let i = 0; i < str.length; i++) {
+                    view.setUint8(offset + i, str.charCodeAt(i));
+                }
+            }
+
+            writeString(0, "RIFF");
+            view.setUint32(4, 36 + pcmData.byteLength, true);
+            writeString(8, "WAVE");
+            writeString(12, "fmt ");
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeString(36, "data");
+            view.setUint32(40, pcmData.byteLength, true);
+
+            const wavBytes = new Uint8Array(wavBuffer);
+            wavBytes.set(new Uint8Array(pcmData), 44);
+
+            return new Blob([wavBuffer], { type: "audio/wav" });
+        }
+
+        function resampleTo16k(float32Array, inputSampleRate) {
+            if (inputSampleRate === 16000) {
+                return float32Array;
+            }
+
+            const ratio = inputSampleRate / 16000;
+            const newLength = Math.round(float32Array.length / ratio);
+            const resampled = new Float32Array(newLength);
+
+            for (let i = 0; i < newLength; i++) {
+                const sourceIndex = i * ratio;
+                const index0 = Math.floor(sourceIndex);
+                const index1 = Math.min(index0 + 1, float32Array.length - 1);
+                const weight = sourceIndex - index0;
+                resampled[i] = float32Array[index0] * (1 - weight) + float32Array[index1] * weight;
+            }
+
+            return resampled;
+        }
+
+        async function startRecording() {
+            const selectedEngine = document.getElementById("engine").value;
+            if (selectedEngine === "symptoms") {
+                setStatus("Use the symptom text box in Type Symptoms mode.");
+                return;
+            }
+
+            try {
+                setButtonDisabled("start", true);
+                mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+                capturedSampleRate = audioContext.sampleRate;
+                sourceNode = audioContext.createMediaStreamSource(mediaStream);
+                processor = audioContext.createScriptProcessor(4096, 1, 1);
+                pcmChunks = [];
+                recording = true;
+
+                processor.onaudioprocess = (event) => {
+                    if (!recording) {
+                        return;
+                    }
+                    const input = event.inputBuffer.getChannelData(0);
+                    pcmChunks.push(new Float32Array(input));
+                };
+
+                sourceNode.connect(processor);
+                processor.connect(audioContext.destination);
+                setStatus("Recording...", true);
+            } catch (err) {
+                setStatus(`Microphone error: ${err.message}`);
+                setButtonDisabled("start", false);
+            }
+        }
+
+        async function stopRecording() {
+            if (!recording && !pcmChunks.length) {
+                setStatus("Nothing to stop. Start recording first.");
+                return;
+            }
+
+            recording = false;
+            setButtonDisabled("stop", true);
+
+            if (processor) {
+                processor.disconnect();
+            }
+            if (sourceNode) {
+                sourceNode.disconnect();
+            }
+            if (audioContext) {
+                await audioContext.close();
+            }
+            if (mediaStream) {
+                mediaStream.getTracks().forEach((track) => track.stop());
+            }
+
+            const merged = mergeFloat32(pcmChunks);
+            const resampled = resampleTo16k(merged, capturedSampleRate);
+            const wavBlob = createWavBlob(resampled, 16000);
+            const selectedEngine = document.getElementById("engine").value;
+
+            const formData = new FormData();
+            formData.append("file", wavBlob, "audio.wav");
+
+            setStatus("Processing...", true);
+
+            try {
+                const res = await fetch(`http://localhost:8000/transcribe?stt_engine=${selectedEngine}`, {
+                    method: "POST",
+                    body: formData,
+                });
+
+                const data = await res.json();
+
+                if (!res.ok) {
+                    setStatus(data.detail || "Failed");
+                    return;
+                }
+
+                document.getElementById("transcript").innerText = data.transcript || "";
+                document.getElementById("speakers").innerText = data.speaker_recognition || "";
+                document.getElementById("doctor").innerText = data.doctor_summary || "";
+                document.getElementById("patient").innerText = data.patient_summary || "";
+                document.getElementById("symptom-list").innerText = "-";
+                document.getElementById("ai-prescription").innerText = "";
+                document.getElementById("prescription-status").innerText = "";
+                setStatus(`Done (${data.engine})`);
+            } catch (err) {
+                setStatus(`Request error: ${err.message}`);
+            } finally {
+                setButtonDisabled("start", false);
+                setButtonDisabled("stop", false);
+            }
+        }
+
+        async function startLive() {
+            try {
+                setButtonDisabled("start-live", true);
+                setStatus("Starting live transcription...", true);
+                socket = new WebSocket("ws://localhost:8000/ws");
+
+                socket.onmessage = (event) => {
+                    const transcriptNode = document.getElementById("transcript");
+                    transcriptNode.innerText = `${transcriptNode.innerText} ${event.data}`.trim();
+                };
+
+                socket.onopen = () => {
+                    setStatus("Live transcription running", true);
+                };
+
+                socket.onerror = () => {
+                    setStatus("Live transcription socket error");
+                };
+
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+                liveMediaRecorder = new MediaRecorder(stream, {
+                    mimeType: "audio/webm",
+                });
+
+                liveMediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0 && socket && socket.readyState === WebSocket.OPEN) {
+                        event.data.arrayBuffer().then((buffer) => {
+                            socket.send(buffer);
+                        });
+                    }
+                };
+
+                liveMediaRecorder.start(250);
+            } catch (err) {
+                setStatus(`Live mode error: ${err.message}`);
+                setButtonDisabled("start-live", false);
+            }
+        }
+
+
+        function stopLive() {
+            try {
+                if (liveMediaRecorder && liveMediaRecorder.state !== "inactive") {
+                    liveMediaRecorder.stop();
+                }
+                if (socket && socket.readyState <= 1) {
+                    socket.close();
+                }
+                setStatus("Live transcription stopped");
+            } catch (err) {
+                setStatus(`Stop live error: ${err.message}`);
+            } finally {
+                setButtonDisabled("start-live", false);
+            }
+        }
+
+        function updateHistory(user, bot) {
+            const div = document.getElementById("history");
+
+            const userBubble = document.createElement("div");
+            userBubble.className = "bubble user";
+            userBubble.textContent = user;
+
+            const botBubble = document.createElement("div");
+            botBubble.className = "bubble bot";
+            botBubble.textContent = bot;
+
+            div.appendChild(userBubble);
+            div.appendChild(botBubble);
+            div.scrollTop = div.scrollHeight;
+        }
+
+        async function ask() {
+            const questionNode = document.getElementById("question");
+            const question = questionNode.value;
+
+            if (!question || !question.trim()) {
+                return;
+            }
+
+            setButtonDisabled("ask", true);
+            setStatus("Thinking...", true);
+
+            try {
+                const res = await fetch("http://localhost:8000/chat", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({ question }),
+                });
+
+                const data = await res.json();
+                const botResponse = data.response || "No response from server.";
+                const thinking = Array.isArray(data.thinking) ? data.thinking : [];
+
+                document.getElementById("chat-response").innerText = `Source: ${data.source || "unknown"}`;
+                document.getElementById("langchain-thinking").innerText = thinking.length
+                    ? thinking.join("\n\n")
+                    : "No LangChain thinking trace available for this response.";
+
+                updateHistory(question, botResponse);
+                questionNode.value = "";
+                setStatus("Done");
+            } catch (err) {
+                setStatus(`Chat error: ${err.message}`);
+            } finally {
+                setButtonDisabled("ask", false);
+            }
+        }
+
+        async function analyzeTypedSymptoms() {
+            const symptoms = document.getElementById("symptom-input").value;
+
+            if (!symptoms || !symptoms.trim()) {
+                setStatus("Please type at least one symptom.");
+                return;
+            }
+
+            setButtonDisabled("analyze-symptoms", true);
+            setStatus("Analyzing symptoms...", true);
+
+            try {
+                const [summaryRes, prescriptionRes] = await Promise.all([
+                    fetch("http://localhost:8000/summarize-symptoms", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({ symptoms }),
+                    }),
+                    fetch("http://localhost:8000/ai-prescription", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({ symptoms }),
+                    }),
+                ]);
+
+                const summaryData = await summaryRes.json();
+                const data = await prescriptionRes.json();
+
+                if (!summaryRes.ok) {
+                    setStatus(summaryData.detail || "Failed to generate symptom summaries");
+                    return;
+                }
+
+                if (!prescriptionRes.ok) {
+                    setStatus(data.detail || "Failed to analyze symptoms");
+                    return;
+                }
+
+                document.getElementById("transcript").innerText = `Patient reported symptoms: ${symptoms}`;
+                document.getElementById("doctor").innerText = summaryData.doctor_summary || "";
+                document.getElementById("patient").innerText = summaryData.patient_summary || "";
+                document.getElementById("speakers").innerText = "Symptom input mode does not include speaker diarization.";
+
+                document.getElementById("symptom-list").innerText = data.symptoms && data.symptoms.length
+                    ? data.symptoms.join(", ")
+                    : symptoms;
+                document.getElementById("ai-prescription").innerText = data.ai_prescription || "No prescription output";
+                document.getElementById("prescription-status").innerText = data.rag_context_used
+                    ? "Generated with RAG context"
+                    : "Generated with limited context";
+                setStatus(`Symptoms analyzed from ${data.transcript_source}`);
+            } catch (err) {
+                setStatus(`Symptom analysis error: ${err.message}`);
+            } finally {
+                setButtonDisabled("analyze-symptoms", false);
+            }
+        }
+
+        async function generatePrescription() {
+            setButtonDisabled("generate-prescription", true);
+            document.getElementById("prescription-status").innerText = "Generating AI prescription...";
+
+            try {
+                const res = await fetch("http://localhost:8000/ai-prescription", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({}),
+                });
+
+                const data = await res.json();
+
+                if (!res.ok) {
+                    document.getElementById("prescription-status").innerText = data.detail || "Failed to generate prescription";
+                    return;
+                }
+
+                const symptoms = data.symptoms && data.symptoms.length
+                    ? data.symptoms.join(", ")
+                    : "No clear symptoms identified";
+
+                document.getElementById("symptom-list").innerText = symptoms;
+                document.getElementById("ai-prescription").innerText = data.ai_prescription || "No prescription output";
+                document.getElementById("prescription-status").innerText = data.rag_context_used
+                    ? "Generated with RAG context"
+                    : "Generated with limited context";
+            } catch (err) {
+                document.getElementById("prescription-status").innerText = `Error: ${err.message}`;
+            } finally {
+                setButtonDisabled("generate-prescription", false);
+            }
+        }
+
+        async function readPrescriptionFile() {
+            const fileInput = document.getElementById("prescription-file");
+            const statusNode = document.getElementById("prescription-read-status");
+            const medicinesNode = document.getElementById("prescription-medicines");
+            const textNode = document.getElementById("prescription-text");
+
+            if (!fileInput.files || !fileInput.files.length) {
+                statusNode.innerText = "Please choose an image or PDF first.";
+                return;
+            }
+
+            setButtonDisabled("read-prescription", true);
+
+            const formData = new FormData();
+            formData.append("file", fileInput.files[0]);
+
+            statusNode.innerText = "Reading prescription...";
+            medicinesNode.innerText = "-";
+            textNode.innerText = "";
+
+            try {
+                const res = await fetch("http://localhost:8000/prescription/read", {
+                    method: "POST",
+                    body: formData,
+                });
+
+                const data = await res.json();
+
+                if (!res.ok) {
+                    statusNode.innerText = data.detail || "Prescription read failed";
+                    return;
+                }
+
+                medicinesNode.innerText = data.medicines && data.medicines.length
+                    ? data.medicines.join(", ")
+                    : "No medicines detected";
+                textNode.innerText = data.extracted_text || "No text extracted.";
+                statusNode.innerText = `Prescription read complete (${data.characters} chars)`;
+            } catch (err) {
+                statusNode.innerText = `Read error: ${err.message}`;
+            } finally {
+                setButtonDisabled("read-prescription", false);
+            }
+        }
+
+        document.getElementById("engine").addEventListener("change", updateEngineMode);
+        document.getElementById("question").addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                ask();
+            }
+        });
+        document.getElementById("symptom-input").addEventListener("keydown", (event) => {
+            if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                analyzeTypedSymptoms();
+            }
+        });
+
+        const savedTheme = localStorage.getItem("medai-theme");
+        if (savedTheme) {
+            applyTheme(savedTheme);
+        } else {
+            const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+            applyTheme(prefersDark ? "dark" : "light");
+        }
+
+        updateEngineMode();
+    </script>
+</body>
+
+</html>
