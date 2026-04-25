@@ -1,5 +1,4 @@
-# Med_AI-platform
-Med-AI platform for improving doctor patient interaction 
+
 # Med AI Platform
 
 Med AI Platform is a medical assistant project that combines speech processing, medical chat, retrieval-augmented generation (RAG), and prescription support in one system.
