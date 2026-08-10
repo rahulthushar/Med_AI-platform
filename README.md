@@ -130,7 +130,7 @@ curl -X POST http://localhost:8000/chat \
 Retrieve context:
 
 ```bash
-curl -X POST http://localhost:8000/retrieve \
+curl -X POST http://localhost:8000/retrieve\
   -H "Content-Type: application/json" \
   -d '{"query":"hypertension treatment","top_k":3}'
 ```
